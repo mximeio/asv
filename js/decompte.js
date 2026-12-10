@@ -1079,6 +1079,14 @@ function rowNote(r) { return r && r.note != null ? String(r.note).trim() : ""; }
 function noteIcon(size) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
 }
+// + et × des lignes : icônes SVG (et non caractères de texte, posés sur la ligne de base de la
+// police, qui tombaient 2 à 3 px plus bas que la bulle de commentaire — v393)
+function plusIcon(size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+}
+function crossIcon(size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+}
 function warnIcon(size) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 20h16a2 2 0 0 0 1.73-2Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
 }
@@ -1272,10 +1280,10 @@ function renderTable() {
     if (noteVal) noteCount++;
     const noteBtn = `<button class="row-action note-btn${noteVal ? " note-on" : ""}" data-action="note" data-idx="${i}" title="${noteVal ? gpEsc(noteVal) : "Ajouter un commentaire"}">${noteIcon(12)}</button>`;
     const actionCell = isBis
-      ? `<td class="action-cell">${noteBtn}<button class="row-action remove" data-action="remove" data-idx="${i}" title="Supprimer cette garde">×</button></td>`
+      ? `<td class="action-cell">${noteBtn}<button class="row-action remove" data-action="remove" data-idx="${i}" title="Supprimer cette garde" aria-label="Supprimer cette garde">${crossIcon(12)}</button></td>`
       : isInvalid
-        ? `<td class="action-cell">${noteBtn}<button class="row-action remove" data-action="remove" data-idx="${i}" title="Supprimer cette ligne (jour inexistant)">×</button></td>`
-        : `<td class="action-cell">${noteBtn}<button class="row-action" data-action="add-bis" data-base="${baseDay}" title="Ajouter une garde le même jour">+</button></td>`;
+        ? `<td class="action-cell">${noteBtn}<button class="row-action remove" data-action="remove" data-idx="${i}" title="Supprimer cette ligne (jour inexistant)" aria-label="Supprimer cette ligne (jour inexistant)">${crossIcon(12)}</button></td>`
+        : `<td class="action-cell">${noteBtn}<button class="row-action" data-action="add-bis" data-base="${baseDay}" title="Ajouter une garde le même jour" aria-label="Ajouter une garde le même jour">${plusIcon(12)}</button></td>`;
 
     const prevTag = isPrev && prevShort ? `<span class="day-prev">${prevShort}</span>` : "";
     const invalidTag = isInvalid ? `<span class="day-invalid" title="Jour inexistant dans ce mois">⚠</span>` : "";

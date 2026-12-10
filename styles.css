@@ -2535,7 +2535,7 @@ tr.note-edit-row td{ background:rgba(47,110,158,.05); border-bottom:1px solid va
   .table-wrap > table thead th:nth-child(4) { width: 54px; }
   .table-wrap > table thead th:nth-child(10) { width: 76px !important; }
   td.action-cell { width: 76px; padding: 2px 2px 2px 0; }
-  td.action-cell .row-action { width: 36px; height: 44px; border-radius: 10px; border: none; font-size: 20px; opacity: 0.75; }
+  td.action-cell .row-action { width: 36px; height: 44px; border-radius: 10px; border: none; opacity: 0.75; }
   td.action-cell .row-action + .row-action { margin-left: 0; }
   td.action-cell .row-action svg { width: 18px; height: 18px; }
 
