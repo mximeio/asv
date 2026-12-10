@@ -2492,3 +2492,58 @@ tr.note-edit-row td{ background:rgba(47,110,158,.05); border-bottom:1px solid va
   .ych-seg button span{ display:none; }
   .ych-seg{ margin-right:12px; }
 }
+
+/* ============ CORRECTIONS iPhone (v392, 10/12/2026) ============
+   Audit d'interface du 10/12/2026, maquette "ASV — corrections iPhone" (Claude Design).
+   1. Écrans tactiles : tout champ de saisie du Décompte en 16 px, sinon iOS zoome la page au
+      toucher (et ne dézoome pas). !important : les tailles des modules sont posées plus haut
+      avec des sélecteurs plus précis.
+   2. Retour à l'appui : le bouton réagit dès que le doigt le touche (iOS n'applique :active
+      qu'avec un écouteur touchstart, posé dans decompte.js).
+   3. ≤ 480 px : lignes de 48 px, boutons de ligne de 36 × 44 px, en-tête du bilan sur deux lignes. */
+@media (hover: none) {
+  #module-decompte input:not([type="checkbox"]):not([type="radio"]),
+  #module-decompte textarea, #module-decompte select,
+  .modal-overlay input:not([type="checkbox"]):not([type="radio"]),
+  .modal-overlay textarea, .modal-overlay select,
+  .login-card input { font-size: 16px !important; }
+
+  .row-action:active { background: rgba(6, 73, 105, 0.12); color: var(--color-text); opacity: 1; transform: scale(0.92); transition-duration: 0ms; }
+  .hdr-add:active, .actions-trigger:active, .actions-item:active, .ych-seg button:active,
+  .year-pill:active, .mp-cell:active, .verify-item:active, .yearly-toggle:active,
+  .modal-overlay button:active { transform: scale(0.96); }
+}
+
+@media (max-width: 480px) {
+  /* Tableau du mois */
+  thead th { font-size: 11px; letter-spacing: 0.06em; }
+  .day-cell .day-num { font-size: 14px; }
+  .day-cell .day-wd { font-size: 11px; }
+  /* Jour + pastilles (férié, commentaire) dans 63 px : espaces resserrés ; si les deux
+     pastilles s'ajoutent un jour férié, elles passent à la ligne au lieu de déborder. */
+  .day-cell { gap: 3px; flex-wrap: wrap; }
+  .day-cell .day-holiday, .day-cell .day-note { margin-left: 0; }
+  .day-cell .day-holiday { width: 7px; height: 7px; }
+  .cell-input { height: 36px; border-radius: 6px; }
+  /* Largeurs fixes (sinon Fin tombe à 32 px, trop étroit pour "17.5" en 16 px).
+     Colonnes visibles : 1 Jour, 2 Début, 3 Fin, 4 Heures, 9 Admin, 10 actions. */
+  .table-wrap > table { table-layout: fixed; }
+  .table-wrap > table thead th:nth-child(1) { width: 63px; }
+  .table-wrap > table thead th:nth-child(2),
+  .table-wrap > table thead th:nth-child(3),
+  .table-wrap > table thead th:nth-child(9) { width: 52px; }
+  .table-wrap > table thead th:nth-child(4) { width: 54px; }
+  .table-wrap > table thead th:nth-child(10) { width: 76px !important; }
+  td.action-cell { width: 76px; padding: 2px 2px 2px 0; }
+  td.action-cell .row-action { width: 36px; height: 44px; border-radius: 10px; border: none; font-size: 20px; opacity: 0.75; }
+  td.action-cell .row-action + .row-action { margin-left: 0; }
+  td.action-cell .row-action svg { width: 18px; height: 18px; }
+
+  /* En-tête du bilan annuel : titre sur une ligne, sélecteur dessous, pleine largeur */
+  .yearly-head { flex-wrap: wrap; }
+  .yearly-head .yearly-toggle { flex: 1 1 100%; padding: 16px 16px 12px; gap: 8px; }
+  .yearly-toggle-label { white-space: nowrap; }
+  .yearly-toggle-sub { font-size: 12px; margin-left: 4px; white-space: nowrap; }
+  .ych-seg { flex: 1 1 100%; margin: 0 16px 14px; border-radius: 10px; }
+  .ych-seg button { flex: 1; justify-content: center; min-height: 38px; font-size: 14px; }
+}

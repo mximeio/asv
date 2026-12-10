@@ -433,6 +433,34 @@ function computeFerie(debut, fin, monthName, year, dayStr, isPrev) {
   return fer;
 }
 
+// Dimanche férié (décision du 10/12/2026) : ses heures comptent en Dimanche ET en Férié
+// (majorations cumulées). computeDimFerie donne la part comptée deux fois, pour que
+// l'anomalie "Dim + Fériés + Admin > Total" et les heures normales ne la comptent qu'une fois.
+// Valeur gardée hors des données (WeakMap) : rien de neuf n'est enregistré ni exporté.
+const DIM_FERIE = new WeakMap();
+function dimFerieOf(r) { return DIM_FERIE.get(r) || 0; }
+function computeDimFerie(debut, fin, monthName, year, dayStr, isPrev) {
+  if (debut == null || fin == null) return 0;
+  const d = Number(debut), f = Number(fin);
+  if (isNaN(d) || isNaN(f)) return 0;
+  const info = getDateForRow(monthName, year, dayStr, isPrev);
+  if (!info) return 0;
+  // Début=24 : créneau 0h→fin, compté deux fois seulement s'il l'est des deux côtés
+  if (d === 24) {
+    return Math.min(computeDim(debut, fin, monthName, year, dayStr, isPrev),
+                    computeFerie(debut, fin, monthName, year, dayStr, isPrev));
+  }
+  const isSunHoliday = (dt) => dt.getDay() === 0 && getHolidaysForYear(dt.getFullYear())
+    .has(`${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
+  const crosses = f < d;
+  let both = 0;
+  if (isSunHoliday(new Date(info.year, info.month, info.day))) {
+    both += crosses ? Math.max(0, 24 - d) : Math.max(0, f - d);
+  }
+  if (crosses && isSunHoliday(new Date(info.year, info.month, info.day + 1))) both += Math.max(0, f);
+  return both;
+}
+
 // Recalcule toutes les valeurs auto (Heures, Nuit, Jour, Dim, Férié) pour toutes les lignes.
 // Admin reste saisi manuellement.
 function recomputeAllAutoColumns() {
@@ -444,6 +472,7 @@ function recomputeAllAutoColumns() {
     rows.forEach((r, i) => {
       if (r.debut == null || r.fin == null) {
         r.heures = 0; r.nuit = 0; r.jour = 0; r.dimanche = 0; r.ferie = 0;
+        DIM_FERIE.delete(r);
         return;
       }
       const isPrev = prevSet.has(i);
@@ -452,6 +481,7 @@ function recomputeAllAutoColumns() {
       r.jour = Math.max(0, r.heures - r.nuit);
       r.dimanche = computeDim(r.debut, r.fin, monthKey, yearM, r.day, isPrev);
       r.ferie = computeFerie(r.debut, r.fin, monthKey, yearM, r.day, isPrev);
+      DIM_FERIE.set(r, computeDimFerie(r.debut, r.fin, monthKey, yearM, r.day, isPrev));
     });
   }
 }
@@ -916,9 +946,10 @@ function fmtNum(n) {
 
 function monthTotals(month) {
   const rows = state.data[month] || [];
-  const t = { heures: 0, nuit: 0, jour: 0, dimanche: 0, ferie: 0, admin: 0, workedDays: 0 };
+  const t = { heures: 0, nuit: 0, jour: 0, dimanche: 0, ferie: 0, dimFerie: 0, admin: 0, workedDays: 0 };
   for (const r of rows) {
     t.heures += Number(r.heures) || 0;
+    t.dimFerie += dimFerieOf(r);
     t.nuit += Number(r.nuit) || 0;
     t.jour += Number(r.jour) || 0;
     t.dimanche += Number(r.dimanche) || 0;
@@ -930,7 +961,7 @@ function monthTotals(month) {
 }
 
 function globalTotals() {
-  const t = { heures: 0, nuit: 0, jour: 0, dimanche: 0, ferie: 0, admin: 0, workedDays: 0 };
+  const t = { heures: 0, nuit: 0, jour: 0, dimanche: 0, ferie: 0, dimFerie: 0, admin: 0, workedDays: 0 };
   for (const m of months()) {
     const mt = monthTotals(m);
     for (const k of Object.keys(t)) t[k] += mt[k];
@@ -1177,7 +1208,8 @@ function getRowIssues(r) {
   const fer  = Number(r.ferie) || 0;
   const adm  = Number(r.admin) || 0;
   const whenSum = nuit + jour;
-  const commentSum = dim + fer + adm;
+  // Dimanche férié : ses heures sont dans dim ET dans fer, on ne les compte qu'une fois ici
+  const commentSum = dim + fer - dimFerieOf(r) + adm;
   if (whenSum < heures - 0.001) {
     issues.push({ type: "when-missing", missing: +(heures - whenSum).toFixed(2), heures, whenSum });
   } else if (whenSum > heures + 0.001) {
@@ -1417,7 +1449,7 @@ function renderSynthese() {
   document.getElementById("bigNote").textContent = `${t.workedDays} gardes · moyenne ${fmtNum((t.heures/Math.max(t.workedDays,1)).toFixed(1))}h/garde`;
 
   // Décomposition double : "Quand" et "Comment"
-  const normal = Math.max(0, t.heures - t.dimanche - t.ferie - t.admin);
+  const normal = Math.max(0, t.heures - t.dimanche - t.ferie + t.dimFerie - t.admin);
   const what = { normal, dimanche: t.dimanche, ferie: t.ferie, admin: t.admin };
   const when = { nuit: t.nuit, jour: t.jour };
 
@@ -1608,7 +1640,7 @@ function makeExternalTooltip(list, maxIdx, minIdx) {
       const idx = tooltip.dataPoints[0].dataIndex;
       const m = list[idx];
       const t = monthTotals(m);
-      const normal = Math.max(0, t.heures - t.dimanche - t.ferie - t.admin);
+      const normal = Math.max(0, t.heures - t.dimanche - t.ferie + t.dimFerie - t.admin);
       const yearStr = yearOf(m) || "";
 
       // Largeurs des segments — Quand
@@ -2060,6 +2092,7 @@ function onCellChange(e) {
     row.jour = Math.max(0, row.heures - row.nuit);
     row.dimanche = computeDim(row.debut, row.fin, state.active, yearLocal, row.day, isPrev);
     row.ferie = computeFerie(row.debut, row.fin, state.active, yearLocal, row.day, isPrev);
+    DIM_FERIE.set(row, computeDimFerie(row.debut, row.fin, state.active, yearLocal, row.day, isPrev));
     // Mettre à jour les 5 inputs (heures + 4 auto)
     for (const field of ["heures", "nuit", "jour", "dimanche", "ferie"]) {
       const inp = tr.querySelector(`input[data-field="${field}"]`);
@@ -2710,6 +2743,10 @@ function syncPanelHeights() {
     clearTimeout(syncTimer);
     syncTimer = setTimeout(syncPanelHeights, 100);
   });
+
+  // iOS Safari n'applique :active (retour à l'appui, styles.css v392) que si un écouteur
+  // touchstart existe dans la page. Passif : ne retarde ni le défilement ni le toucher.
+  document.addEventListener("touchstart", () => {}, { passive: true });
 
   // ============ AUTH ============
   setupLoginUI();
